@@ -1,37 +1,39 @@
 
 import { GoogleGenAI, Type } from "@google/genai";
-import { NewsItem, CalendarEvent } from "../types";
+import { NewsItem } from "../types";
 
 const PROMPT = `
-Analiza ÚNICAMENTE las fuentes oficiales de la Seguridad Social y el BOE proporcionadas abajo. 
-REGLAS DE SEGURIDAD Y CERTEZA:
-1. FUENTES EXCLUSIVAS: No uses información de blogs, noticias de prensa generalista, redes sociales o páginas de otras academias. Si la información no está en los links oficiales de la Sede Electrónica o el BOE, NO LA MUESTRES.
-2. VERIFICACIÓN DE DOMINIO: Solo acepta datos cuyo origen sea estrictamente *.seg-social.es o boe.es.
-3. CERTEZA TOTAL: No incorpores información incierta, previsiones no confirmadas o rumores. Si hay dudas sobre una fecha, no la incluyas.
-4. CUERPOS ESPECÍFICOS: Solo busca información de:
-   - Cuerpo Superior de Interventores y Auditores de la Seguridad Social (A1).
-   - Cuerpo de Gestión de la Seguridad Social: Especialidad Auditoría y Contabilidad (A2).
-   - Cuerpo de Administrativo Seguridad Social (C1).
+EXTRACTOR DE INFORMACIÓN OFICIAL - SEGURIDAD SOCIAL:
+Analiza la web oficial de la Seguridad Social (seg-social.es) y el BOE para los cuerpos:
+1. Cuerpo Superior de Interventores y Auditores (A1).
+2. Gestión de la Administración de la Seguridad Social - Especialidad Auditoría y Contabilidad (A2).
+3. Cuerpo Administrativo de la Administración de la Seguridad Social (C1).
 
-FORMATO DE SALIDA (JSON):
-- "news": 1 objeto por cada uno de los 3 cuerpos (el último hito publicado oficialmente).
-- "calendar": Hitos temporales confirmados y publicados. Ordenados por isoDate (AAAA-MM-DD) de más reciente a más antiguo.
+PARA CADA CUERPO (A1, A2, C1), DEBES EXTRAER:
+- El año de la convocatoria más reciente.
+- El título y la fecha del ÚLTIMO documento o hito añadido oficialmente (ej: 'Lista provisional de admitidos', 'Nombramiento de tribunal', etc.).
+- El enlace directo a la sección de esa oposición.
 
-FUENTES DE VERDAD:
-- Sede A1: https://www.seg-social.es/wps/portal/wss/internet/InformacionUtil/9950/e4e9f6fd-6371-42f8-8358-5202d2e5477e
-- Sede A2/C1: https://www.seg-social.es/wps/portal/wss/internet/InformacionUtil/9950/39ab1d11-d414-42e5-98e0-dfff66d956a4
-- BOE: https://www.boe.es/
+FORMATO DE SALIDA: JSON estricto.
 `;
 
-export async function fetchLiveNews(): Promise<{ news: NewsItem[], calendar: CalendarEvent[], sources: {title: string, uri: string}[] }> {
+export async function fetchLiveNews(): Promise<{ news: NewsItem[], sources: {title: string, uri: string}[] }> {
+  const cachedData = localStorage.getItem('aro_news_custom_cache');
+  let initialResult = { news: [], sources: [] };
+  
+  if (cachedData) {
+    try { initialResult = JSON.parse(cachedData); } catch (e) {}
+  }
+
   const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
   
   try {
     const response = await ai.models.generateContent({
-      model: "gemini-3-pro-preview",
+      model: "gemini-3-flash-preview", 
       contents: PROMPT,
       config: {
         tools: [{ googleSearch: {} }],
+        thinkingConfig: { thinkingBudget: 0 },
         responseMimeType: "application/json",
         responseSchema: {
           type: Type.OBJECT,
@@ -47,61 +49,34 @@ export async function fetchLiveNews(): Promise<{ news: NewsItem[], calendar: Cal
                   date: { type: Type.STRING },
                   isoDate: { type: Type.STRING },
                   link: { type: Type.STRING },
-                  isNew: { type: Type.BOOLEAN }
+                  convocatoriaYear: { type: Type.STRING }
                 },
-                required: ['id', 'category', 'title', 'date', 'isoDate', 'link', 'isNew']
-              }
-            },
-            calendar: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  id: { type: Type.STRING },
-                  category: { type: Type.STRING, enum: ['A1', 'A2', 'C1'] },
-                  title: { type: Type.STRING },
-                  date: { type: Type.STRING },
-                  isoDate: { type: Type.STRING },
-                  type: { type: Type.STRING, enum: ['Examen', 'Inscripción', 'Lista', 'Previsión'] },
-                  description: { type: Type.STRING }
-                },
-                required: ['id', 'category', 'title', 'date', 'isoDate', 'type', 'description']
+                required: ['id', 'category', 'title', 'date', 'isoDate', 'link', 'convocatoriaYear']
               }
             }
           },
-          required: ['news', 'calendar']
+          required: ['news']
         }
       }
     });
 
-    const data = JSON.parse(response.text || '{"news": [], "calendar": []}');
+    const data = JSON.parse(response.text || '{"news": []}');
     const groundingChunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
     
-    // Filtrado estricto de fuentes en los enlaces finales
     const sources = groundingChunks.map((chunk: any) => ({
       title: chunk.web?.title || 'Fuente Oficial SS',
       uri: chunk.web?.uri || '#'
-    })).filter((s: any) => 
-      s.uri !== '#' && 
-      (s.uri.includes('seg-social.es') || s.uri.includes('boe.es'))
-    );
+    })).filter((s: any) => s.uri.includes('seg-social.es') || s.uri.includes('boe.es'));
 
-    // Ordenar por fecha más reciente PRIMERO (Descendente)
-    const sortedCalendar = (data.calendar as CalendarEvent[]).sort((a, b) => 
-      new Date(b.isoDate).getTime() - new Date(a.isoDate).getTime()
-    );
-
-    const sortedNews = (data.news as NewsItem[]).sort((a, b) => 
-      new Date(b.isoDate).getTime() - new Date(a.isoDate).getTime()
-    );
-
-    return { 
-      news: sortedNews,
-      calendar: sortedCalendar,
+    const result = { 
+      news: data.news as NewsItem[],
       sources: sources
     };
+
+    localStorage.setItem('aro_news_custom_cache', JSON.stringify(result));
+    return result;
   } catch (error) {
-    console.error("Error fetching official data:", error);
-    return { news: [], calendar: [], sources: [] };
+    console.error("Error al obtener noticias oficiales:", error);
+    return initialResult;
   }
 }
