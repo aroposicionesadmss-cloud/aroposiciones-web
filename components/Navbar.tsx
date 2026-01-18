@@ -15,14 +15,12 @@ const Navbar: React.FC = () => {
   ];
 
   useEffect(() => {
-    // Manejo del fondo del navbar
     const handleScroll = () => setScrolled(window.scrollY > 50);
     window.addEventListener('scroll', handleScroll);
 
-    // Configuración de ScrollSpy con IntersectionObserver
     const observerOptions = {
       root: null,
-      rootMargin: '-30% 0px -30% 0px', // Mayor precisión en la detección central
+      rootMargin: '-30% 0px -30% 0px',
       threshold: 0
     };
 
@@ -36,7 +34,6 @@ const Navbar: React.FC = () => {
 
     const observer = new IntersectionObserver(observerCallback, observerOptions);
 
-    // Observar cada sección que tenga un ID correspondiente a navItems
     navItems.forEach((item) => {
       const element = document.getElementById(item.id);
       if (element) observer.observe(element);
@@ -53,17 +50,17 @@ const Navbar: React.FC = () => {
   };
 
   return (
-    <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${scrolled || mobileMenuOpen ? 'bg-white py-4 shadow-lg' : 'bg-transparent py-8'}`}>
-      <div className="container mx-auto px-6 flex justify-between items-center">
-        <div className="flex items-center space-x-3 group">
-          <div className={`w-8 h-8 rounded-sm transition-all duration-500 transform group-hover:rotate-45 ${scrolled || mobileMenuOpen ? 'bg-aro-navy' : 'bg-white'}`}></div>
-          <a href="#inicio" className={`text-xl font-serif font-bold tracking-tight transition-colors duration-500 ${scrolled || mobileMenuOpen ? 'text-aro-navy' : 'text-white'}`}>
+    <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${scrolled || mobileMenuOpen ? 'bg-white py-4 shadow-lg' : 'bg-transparent py-6 md:py-8'}`}>
+      <div className="container mx-auto px-4 md:px-6 flex justify-between items-center">
+        <div className="flex items-center space-x-2 md:space-x-3 group min-w-0">
+          <div className={`w-6 h-6 md:w-8 md:h-8 rounded-sm transition-all duration-500 transform group-hover:rotate-45 flex-shrink-0 ${scrolled || mobileMenuOpen ? 'bg-aro-navy' : 'bg-white'}`}></div>
+          <a href="#inicio" className={`text-lg md:text-xl font-serif font-bold tracking-tight transition-colors duration-500 whitespace-nowrap ${scrolled || mobileMenuOpen ? 'text-aro-navy' : 'text-white'}`}>
             ARO<span className="text-aro-gold italic">POSICIONES</span>
           </a>
         </div>
         
         {/* Desktop Menu */}
-        <div className="hidden md:flex items-center space-x-6 lg:space-x-8">
+        <div className="hidden md:flex items-center space-x-4 lg:space-x-8">
           {navItems.map((item) => {
             const isActive = activeSection === item.id;
             return (
@@ -85,7 +82,7 @@ const Navbar: React.FC = () => {
 
         {/* Mobile Menu Toggle */}
         <button 
-          className="md:hidden p-2 focus:outline-none"
+          className="md:hidden p-2 focus:outline-none flex-shrink-0"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
         >
           <div className={`w-6 h-0.5 mb-1.5 transition-all duration-300 ${mobileMenuOpen ? 'rotate-45 translate-y-2 bg-aro-navy' : (scrolled ? 'bg-aro-navy' : 'bg-white')}`}></div>
