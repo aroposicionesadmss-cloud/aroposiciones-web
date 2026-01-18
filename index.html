@@ -8,7 +8,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
     <script>
       tailwind.config = {
         theme: {
@@ -16,7 +16,7 @@
             colors: {
               'aro-navy': '#1A2A6C',
               'aro-gold': '#B89762',
-              'aro-light': '#F8F9FA'
+              'aro-light': '#FBFBFC'
             },
             fontFamily: {
               'sans': ['Montserrat', 'sans-serif'],
@@ -24,6 +24,8 @@
             },
             borderRadius: {
               'xl': '12px',
+              '2xl': '24px',
+              '3xl': '36px',
             }
           }
         }
@@ -31,20 +33,12 @@
     </script>
     <style>
       .hero-overlay {
-        background: linear-gradient(rgba(26, 42, 108, 0.8), rgba(26, 42, 108, 0.4));
+        background: linear-gradient(135deg, rgba(26, 42, 108, 0.9) 0%, rgba(26, 42, 108, 0.6) 100%);
       }
-      .card-hover {
-        transition: all 0.3s ease;
-      }
-      .card-hover:hover {
-        transform: translateY(-8px);
-        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-      }
-      .btn-transition {
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      }
-      .btn-transition:hover {
-        box-shadow: 0 4px 15px rgba(184, 151, 98, 0.4);
+      .glass-card {
+        background: rgba(255, 255, 255, 0.8);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
       }
     </style>
 <script type="importmap">

@@ -12,6 +12,26 @@ export interface ExamLevel {
   infoUrl: string;
 }
 
+export interface NewsItem {
+  id: string;
+  category: 'A1' | 'A2' | 'C1';
+  title: string;
+  date: string;
+  isoDate: string; // Para ordenación YYYY-MM-DD
+  link: string;
+  isNew: boolean;
+}
+
+export interface CalendarEvent {
+  id: string;
+  category: 'A1' | 'A2' | 'C1';
+  title: string;
+  date: string; 
+  isoDate: string; // Para ordenación YYYY-MM-DD
+  type: 'Examen' | 'Inscripción' | 'Lista' | 'Previsión';
+  description: string;
+}
+
 export interface ChatMessage {
   role: 'user' | 'model';
   text: string;

@@ -1,16 +1,49 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Navbar from './components/Navbar';
 import ExamCard from './components/ExamCard';
+import NewsSection from './components/NewsSection';
+import ImportantDatesCalendar from './components/ImportantDatesCalendar';
 import Chatbot from './components/Chatbot';
+import ContactForm from './components/ContactForm';
+import MethodologySection from './components/MethodologySection';
 import { EXAM_LEVELS } from './constants';
+import { fetchLiveNews } from './services/newsService';
+import { NewsItem, CalendarEvent } from './types';
 
 const App: React.FC = () => {
   const [toast, setToast] = useState<{message: string, show: boolean}>({ message: '', show: false });
+  const [isContactModalOpen, setIsContactModalOpen] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<string | undefined>(undefined);
+  
+  const [news, setNews] = useState<NewsItem[]>([]);
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [sources, setSources] = useState<{title: string, uri: string}[]>([]);
+  const [isLoadingData, setIsLoadingData] = useState(true);
+
+  const loadData = useCallback(async (silent = false) => {
+    if (!silent) setIsLoadingData(true);
+    const data = await fetchLiveNews();
+    setNews(data.news);
+    setEvents(data.calendar);
+    setSources(data.sources);
+    if (!silent) setIsLoadingData(false);
+  }, []);
+
+  useEffect(() => {
+    loadData();
+    const interval = setInterval(() => loadData(true), 5 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, [loadData]);
 
   const showToast = (message: string) => {
     setToast({ message, show: true });
     setTimeout(() => setToast({ message: '', show: false }), 4000);
+  };
+
+  const openContactWithCategory = (category: string) => {
+    setSelectedCategory(category);
+    setIsContactModalOpen(true);
   };
 
   const copyToClipboard = (text: string) => {
@@ -20,51 +53,52 @@ const App: React.FC = () => {
     textArea.select();
     try {
       document.execCommand('copy');
-      showToast("Email copiado. ¡Escríbenos ahora!");
+      showToast("Email copiado correctamente");
     } catch (err) {
-      console.error('Error al copiar', err);
       showToast("Error al copiar el email");
     }
     document.body.removeChild(textArea);
   };
 
   return (
-    <div className="min-h-screen bg-aro-light">
+    <div className="min-h-screen bg-aro-light flex flex-col">
       <Navbar />
 
-      {/* HERO SECTION */}
-      <section id="inicio" className="relative h-[90vh] flex items-center overflow-hidden scroll-mt-20">
+      {/* HERO SECTION - TEXTO ELIMINADO SEGÚN SOLICITUD */}
+      <section id="inicio" className="relative min-h-[90vh] md:h-[90vh] flex items-center overflow-hidden scroll-mt-20 py-20 md:py-0">
         <div className="absolute inset-0 z-0">
           <img 
             src="https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&q=80&w=1920" 
             className="w-full h-full object-cover"
-            alt="Oficina de la Administración Pública"
+            alt="Oficina"
           />
           <div className="absolute inset-0 hero-overlay"></div>
         </div>
-        <div className="container mx-auto px-6 relative z-10">
+        <div className="container mx-auto px-6 relative z-10 text-center md:text-left">
           <div className="max-w-3xl animate-in fade-in slide-in-from-bottom-8 duration-1000">
-            <h1 className="text-5xl md:text-7xl font-serif text-white mb-8 leading-tight">
-              AROPOSICIONES:<br />
+            <h1 className="text-4xl md:text-7xl font-serif text-white mb-10 md:mb-12 leading-tight">
+              ARO<span className="hidden md:inline">POSICIONES</span><span className="md:hidden">P.</span>:<br />
               <span className="text-aro-gold">especializados</span><br />
               en la Seguridad Social
             </h1>
-            <p className="text-xl text-white/90 mb-10 font-light leading-relaxed max-w-2xl">
-              Metodología orientada a obtener resultados. Tu plaza de funcionario de carrera con un método personalizado.
-            </p>
+            <button 
+              onClick={() => setIsContactModalOpen(true)}
+              className="bg-aro-gold text-white px-8 md:px-12 py-5 md:py-6 rounded-2xl font-bold text-xs uppercase tracking-widest hover:bg-white hover:text-aro-navy transition-all shadow-2xl shadow-black/20"
+            >
+              Solicitar plaza
+            </button>
           </div>
         </div>
       </section>
 
-      {/* METODOLOGÍA / CUERPOS */}
+      {/* CUERPOS PREPARADOS */}
       <section id="oposiciones" className="py-24 bg-aro-light scroll-mt-20">
         <div className="container mx-auto px-6">
-          <div className="text-center max-w-2xl mx-auto mb-16">
-            <h2 className="text-sm font-bold text-aro-gold uppercase tracking-[0.3em] mb-4">Nuestro Método</h2>
-            <h3 className="text-4xl font-serif text-aro-navy mb-4">Metodología orientada a cada opositor</h3>
-            <p className="text-slate-500">Material sistematizado, seguimiento individual y preparación personalizada para asegurar tu éxito.</p>
+          <div className="text-center max-w-3xl mx-auto mb-16">
+            <h2 className="text-sm font-bold text-aro-gold uppercase tracking-[0.3em] mb-4">Cuerpos Técnicos</h2>
+            <h3 className="text-3xl md:text-4xl font-serif text-aro-navy mb-4">¿Qué oposiciones preparamos?</h3>
           </div>
-          <div className="grid md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {EXAM_LEVELS.map(exam => (
               <ExamCard key={exam.id} exam={exam} onCopy={showToast} />
             ))}
@@ -72,87 +106,101 @@ const App: React.FC = () => {
         </div>
       </section>
 
-      {/* CONTACTO VISUAL */}
-      <section id="contacto" className="py-32 bg-white scroll-mt-20">
+      <MethodologySection />
+
+      {/* ACTUALIDAD Y CALENDARIO */}
+      <div id="actualidad" className="scroll-mt-20 bg-white py-24 border-y border-slate-100">
+        <div className="container mx-auto px-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
+            <div className="max-w-xl">
+              <div className="flex items-center space-x-2 mb-4">
+                <span className="relative flex h-3 w-3">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
+                </span>
+                <h2 className="text-sm font-bold text-aro-gold uppercase tracking-[0.3em]">Actualidad</h2>
+              </div>
+              <h3 className="text-4xl font-serif text-aro-navy">Últimas Publicaciones Oficiales</h3>
+            </div>
+            <div className="flex items-center space-x-4">
+              <button 
+                onClick={() => loadData()}
+                disabled={isLoadingData}
+                className="group flex items-center space-x-2 text-aro-navy hover:text-aro-gold transition-colors disabled:opacity-50"
+              >
+                <svg className={`w-5 h-5 ${isLoadingData ? 'animate-spin' : 'group-hover:rotate-180 transition-transform duration-500'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          
+          <NewsSection news={news} sources={sources} loading={isLoadingData} />
+
+          {/* Sección de Calendario */}
+          <div id="calendario" className="mt-24 scroll-mt-20">
+            <div className="mb-12">
+              <h2 className="text-sm font-bold text-aro-gold uppercase tracking-[0.3em] mb-2">Agenda inteligente</h2>
+            </div>
+            <ImportantDatesCalendar events={events} loading={isLoadingData} />
+          </div>
+        </div>
+      </div>
+
+      {/* CONTACTO ACTUALIZADO */}
+      <section id="contacto" className="py-24 bg-white scroll-mt-20">
         <div className="container mx-auto px-6">
           <div className="grid lg:grid-cols-5 gap-16 items-start">
-            
-            {/* Texto de introducción lateral */}
             <div className="lg:col-span-2 space-y-8">
-              <div className="space-y-4">
-                <h2 className="text-sm font-bold text-aro-gold uppercase tracking-[0.3em]">Canales Directos</h2>
-                <h3 className="text-4xl md:text-5xl font-serif text-aro-navy leading-tight">Contacto con los preparadores</h3>
-              </div>
-              <p className="text-slate-600 leading-relaxed text-lg">
-                Para garantizar la máxima calidad, contamos con preparadores especializados y expertos en el área.
-                <br /><br />
-                Escríbenos directamente para solicitar una muestra de materiales o una sesión informativa.
-              </p>
+              <h2 className="text-sm font-bold text-aro-gold uppercase tracking-[0.3em]">Directo</h2>
+              <h3 className="text-3xl md:text-5xl font-serif text-aro-navy leading-tight">Contacta con nosotros</h3>
+              <p className="text-slate-600 leading-relaxed">Nuestros preparadores resolverán tus dudas técnicas de forma personalizada.</p>
             </div>
 
-            {/* Grid de tarjetas de contacto */}
-            <div className="lg:col-span-3 grid md:grid-cols-1 gap-6">
+            <div className="lg:col-span-3 grid grid-cols-1 gap-6">
               {EXAM_LEVELS.map((exam) => (
-                <div 
-                  key={exam.id}
-                  className="group bg-aro-light p-8 rounded-2xl border border-transparent hover:border-aro-gold/30 transition-all duration-500 flex flex-col md:flex-row md:items-center justify-between gap-6"
-                >
-                  <div className="flex items-center space-x-6">
-                    <div className="w-16 h-16 bg-white rounded-2xl shadow-sm flex items-center justify-center text-aro-navy group-hover:text-aro-gold transition-colors">
-                      {exam.category === 'A1' ? (
-                        <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
-                      ) : exam.category === 'A2' ? (
-                        <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
-                      ) : (
-                        <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
-                      )}
+                <div key={exam.id} className="group bg-aro-light p-8 rounded-2xl border border-transparent hover:border-aro-gold/30 transition-all duration-500 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                  <div className="flex items-center space-x-6 min-w-0">
+                    <div className="w-16 h-16 bg-white rounded-2xl shadow-sm items-center justify-center text-aro-navy group-hover:text-aro-gold transition-colors flex-shrink-0 flex">
+                      <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-[10px] font-bold text-aro-gold uppercase tracking-widest mb-1">Cuerpo {exam.category}</p>
-                      <p className="text-aro-navy font-bold text-lg mb-1">{exam.contactEmail}</p>
-                      <p className="text-slate-400 text-xs font-medium">Atención directa</p>
+                      <p className="text-aro-navy font-bold text-lg mb-1 truncate">{exam.title.split('(')[0]}</p>
                     </div>
                   </div>
-                  <button 
-                    onClick={() => copyToClipboard(exam.contactEmail)}
-                    className="bg-white border border-slate-200 px-6 py-3 rounded-xl text-[10px] font-bold uppercase tracking-widest text-aro-navy hover:bg-aro-navy hover:text-white hover:border-aro-navy transition-all flex items-center group/btn"
-                  >
-                    <svg className="w-4 h-4 mr-2 opacity-50 group-hover/btn:opacity-100" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012-2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
-                    </svg>
-                    Copiar Email
-                  </button>
+                  <div className="flex flex-col sm:flex-row gap-3 flex-shrink-0">
+                    <button 
+                      onClick={() => openContactWithCategory(exam.category)} 
+                      className="bg-aro-navy text-white px-8 py-4 rounded-xl text-[10px] font-bold uppercase tracking-widest hover:bg-aro-gold transition-all"
+                    >
+                      Información
+                    </button>
+                    <button 
+                      onClick={() => copyToClipboard(exam.contactEmail)} 
+                      className="bg-white border-2 border-aro-navy/10 text-aro-navy px-6 py-4 rounded-xl hover:border-aro-gold hover:text-aro-gold transition-all text-[10px] font-bold uppercase tracking-widest flex items-center justify-center"
+                    >
+                      <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2" />
+                      </svg>
+                      Copiar
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
-
           </div>
         </div>
       </section>
 
-      {/* FOOTER */}
-      <footer className="py-16 bg-aro-navy text-white/50 text-center">
-        <div className="container mx-auto px-6">
-          <div className="text-white font-serif text-2xl mb-8">
-            ARO<span className="text-aro-gold italic">POSICIONES</span>
-          </div>
-          <p className="text-[10px] uppercase tracking-[0.5em] max-w-lg mx-auto leading-relaxed">
-            © de la Seguridad Social. <br />
-            Excelencia técnica · Resultados garantizados · Formación de élite.
-          </p>
-        </div>
+      <footer className="py-12 bg-aro-navy text-white/50 text-center">
+        <div className="container mx-auto px-6 font-serif text-xl text-white mb-4">ARO<span className="text-aro-gold italic">POSICIONES</span></div>
+        <p className="text-[9px] uppercase tracking-[0.5em]">Gestión de Alto Rendimiento en Seguridad Social</p>
       </footer>
 
-      {/* TOAST SYSTEM */}
-      {toast.show && (
-        <div className="fixed bottom-12 left-1/2 -translate-x-1/2 z-[200] animate-in fade-in slide-in-from-bottom-4 duration-300">
-          <div className="bg-aro-navy text-white px-8 py-4 rounded-xl shadow-2xl flex items-center space-x-4 border border-white/10 backdrop-blur-lg">
-            <div className="w-2 h-2 bg-aro-gold rounded-full animate-ping"></div>
-            <span className="text-xs font-bold uppercase tracking-widest">{toast.message}</span>
-          </div>
-        </div>
-      )}
+      {toast.show && <div className="fixed bottom-12 left-1/2 -translate-x-1/2 z-[200] bg-aro-navy text-white px-8 py-4 rounded-xl shadow-2xl text-xs font-bold uppercase tracking-widest border border-white/10">{toast.message}</div>}
 
+      <ContactForm isOpen={isContactModalOpen} onClose={() => setIsContactModalOpen(false)} initialCategory={selectedCategory} onSuccess={showToast} />
       <Chatbot />
     </div>
   );
