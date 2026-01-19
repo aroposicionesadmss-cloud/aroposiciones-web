@@ -1,37 +1,16 @@
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import Navbar from './components/Navbar';
 import ExamCard from './components/ExamCard';
-import NewsSection from './components/NewsSection';
 import Chatbot from './components/Chatbot';
 import ContactForm from './components/ContactForm';
 import MethodologySection from './components/MethodologySection';
 import { EXAM_LEVELS } from './constants';
-import { fetchLiveNews } from './services/newsService';
-import { NewsItem } from './types';
 
 const App: React.FC = () => {
   const [toast, setToast] = useState<{message: string, show: boolean}>({ message: '', show: false });
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | undefined>(undefined);
-  
-  const [news, setNews] = useState<NewsItem[]>([]);
-  const [sources, setSources] = useState<{title: string, uri: string}[]>([]);
-  const [isLoadingData, setIsLoadingData] = useState(true);
-
-  const loadData = useCallback(async (silent = false) => {
-    if (!silent) setIsLoadingData(true);
-    const data = await fetchLiveNews();
-    setNews(data.news);
-    setSources(data.sources);
-    setIsLoadingData(false);
-  }, []);
-
-  useEffect(() => {
-    loadData();
-    const interval = setInterval(() => loadData(true), 20 * 60 * 1000); 
-    return () => clearInterval(interval);
-  }, [loadData]);
 
   const showToast = (message: string) => {
     setToast({ message, show: true });
@@ -82,7 +61,7 @@ const App: React.FC = () => {
               onClick={() => setIsContactModalOpen(true)}
               className="bg-aro-gold text-white px-8 md:px-12 py-5 md:py-6 rounded-2xl font-bold text-[11px] md:text-xs uppercase tracking-widest hover:bg-white hover:text-aro-navy transition-all shadow-2xl shadow-black/20"
             >
-              Solicitar plaza personalizada
+              Solicitar plaza
             </button>
           </div>
         </div>
@@ -105,34 +84,6 @@ const App: React.FC = () => {
 
       <MethodologySection />
 
-      {/* ACTUALIDAD */}
-      <div id="actualidad" className="scroll-mt-20 bg-white py-24 border-y border-slate-100">
-        <div className="container mx-auto px-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
-            <div className="max-w-xl">
-              <div className="flex items-center space-x-2 mb-4">
-                <span className="relative flex h-3 w-3">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
-                </span>
-                <h2 className="text-sm font-bold text-aro-gold uppercase tracking-[0.3em]">Actualidad Oficial</h2>
-              </div>
-            </div>
-            <button 
-              onClick={() => loadData()}
-              disabled={isLoadingData}
-              className="group flex items-center space-x-2 text-aro-navy hover:text-aro-gold transition-colors disabled:opacity-50"
-            >
-              <svg className={`w-5 h-5 ${isLoadingData ? 'animate-spin' : 'group-hover:rotate-180 transition-transform duration-500'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-              <span className="text-[10px] font-bold uppercase tracking-widest">{isLoadingData ? 'Consultando...' : 'Actualizar'}</span>
-            </button>
-          </div>
-          <NewsSection news={news} sources={sources} loading={isLoadingData && news.length === 0} />
-        </div>
-      </div>
-
       {/* CONTACTO */}
       <section id="contacto" className="py-24 bg-aro-light scroll-mt-20">
         <div className="container mx-auto px-6">
@@ -140,7 +91,7 @@ const App: React.FC = () => {
             <div className="lg:col-span-2 space-y-8">
               <h2 className="text-sm font-bold text-aro-gold uppercase tracking-[0.3em]">Directo</h2>
               <h3 className="text-3xl md:text-5xl font-serif text-aro-navy leading-tight">Contacta con nosotros</h3>
-              <p className="text-slate-600 leading-relaxed text-sm md:text-base">Asesoramiento especializado, información de la oposiciones y muestra de los materiales y recursos ofrecidos.</p>
+              <p className="text-slate-600 leading-relaxed text-sm md:text-base">Asesoramiento especializado, información de las oposiciones y muestra de los materiales y recursos ofrecidos.</p>
             </div>
 
             <div className="lg:col-span-3 grid grid-cols-1 gap-4 md:gap-6">
@@ -160,7 +111,7 @@ const App: React.FC = () => {
                   <div className="flex flex-row gap-2 md:gap-3 flex-shrink-0">
                     <button 
                       onClick={() => openContactWithCategory(exam.category)} 
-                      className="flex-1 sm:flex-none bg-aro-navy text-white px-3 md:px-8 py-3 md:py-4 rounded-xl text-[8px] md:text-[10px] font-bold uppercase tracking-widest hover:bg-aro-gold transition-all whitespace-nowrap"
+                      className="flex-1 sm:flex-none bg-aro-navy text-white px-3 md:px-8 py-3 md:py-4 rounded-xl text-[8px] md:text-[10px] font-bold uppercase tracking-widest hover:bg-white/10 transition-all whitespace-nowrap"
                     >
                       Info
                     </button>

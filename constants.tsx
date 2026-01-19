@@ -39,7 +39,7 @@ export const EXAM_LEVELS: ExamLevel[] = [
     id: 'c1-administrativo-ss',
     title: 'Administrativo Seg. Social (C1)',
     category: 'C1',
-    description: 'Pieza clave en la atención presencial (CAISS) y gestión de cotizaciones (TGSS). Una oposición ideal para quienes buscan mejorar la vida de los ciudadanos y estabilidad real.',
+    description: 'Pieza clave en la gestión de prestaciones en el INSS y de la recaudación en la TGSS. Una oposición ideal para quienes buscan mejorar la vida de los ciudadanos y estabilidad real.',
     salary: 'Estabilidad de Carrera Pública',
     requirements: 'Título de Bachiller/Técnico. Nacionalidad Española/UE.',
     features: [

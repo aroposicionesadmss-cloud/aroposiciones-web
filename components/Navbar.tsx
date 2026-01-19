@@ -10,7 +10,6 @@ const Navbar: React.FC = () => {
     { name: 'Inicio', href: '#inicio', id: 'inicio' },
     { name: 'Oposiciones', href: '#oposiciones', id: 'oposiciones' },
     { name: 'Metodología', href: '#metodo', id: 'metodo' },
-    { name: 'Actualidad', href: '#actualidad', id: 'actualidad' },
     { name: 'Contacto', href: '#contacto', id: 'contacto' }
   ];
 
